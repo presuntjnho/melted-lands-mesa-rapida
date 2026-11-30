@@ -26,7 +26,7 @@ const seed = [
 const attrs=[{key:'fis',label:'FIS'},{key:'ref',label:'REF'},{key:'ast',label:'AST'},{key:'ins',label:'INS'},{key:'pre',label:'PRE'}];
 function initialData(row){
   const [fis,ref,ast,ins,pre]=row.s??[0,0,0,0,0];
-  const life=row.v??(row.t==='npc'?10:0), morale=row.mo??0;
+  const life=row.vit??row.v??(row.t==='npc'?10:0), morale=row.mo??0;
   return {
     identidade:{conceito:row.a??'',classe:row.classe??'',sexo:row.sexo??'',idade:row.idade??0,ethos:row.ethos??(row.t==='npc'?'Elyseano':''),crenca:row.crenca??'',habitacao:row.habitacao??(row.t==='npc'?'O Horto':''),proposito:row.a??'',tradicao:row.t==='npc'?'Religiao da Promessa':''},
     atributos:{fis,ref,ast,ins,pre},pericias:row.pericias??row.p??'',
@@ -81,10 +81,20 @@ Hooks.once('ready',async()=>{
     const actor=game.actors.find(a=>a.name===row.n);
     return actor && row.t==='personagem' && !actor.system.identidade?.classe && Object.values(actor.system.atributos??{}).every(value=>Number(value)===0);
   });
+  const repairVitality=seed.filter(row=>{
+    const actor=game.actors.find(a=>a.name===row.n);
+    const life=Number(row.vit??row.v??0);
+    return actor && life>0 && Number(actor.system.vitalidade?.max??0)===0;
+  });
   if(pending.length) await Actor.createDocuments(pending.map(row=>({name:row.n,type:row.t,img:row.img?'systems/melted-lands-mesa-rapida/assets/portraits/'+row.img:undefined,system:initialData(row)})));
   for(const row of refresh){
     const actor=game.actors.find(a=>a.name===row.n);
     await actor.update({img:'systems/melted-lands-mesa-rapida/assets/portraits/'+row.img,system:initialData(row)});
   }
-  if(pending.length||refresh.length) ui.notifications.info('Mesa Rapida: '+(pending.length+refresh.length)+' fichas adicionadas ou preenchidas no diretorio de Atores.');
+  for(const row of repairVitality){
+    const actor=game.actors.find(a=>a.name===row.n);
+    const life=Number(row.vit??row.v);
+    await actor.update({'system.vitalidade':{value:life,max:life}});
+  }
+  if(pending.length||refresh.length||repairVitality.length) ui.notifications.info('Mesa Rapida: '+(pending.length+refresh.length)+' fichas adicionadas ou preenchidas; Vitalidade corrigida em '+repairVitality.length+' ator(es).');
 });
