@@ -2,40 +2,19 @@
   "id": "melted-lands-mesa-rapida",
   "title": "Melted Lands — Mesa Rápida",
   "description": "Pacote de mesa rápida para uma sessão de Melted Lands. Motor d6 simplificado e fichas enxutas.",
-  "version": "0.1.1",
-  "compatibility": {
-    "minimum": "14",
-    "verified": "14.365",
-    "maximum": "14.999"
-  },
-  "authors": [
-    {
-      "name": "Mestre Presuntjnho"
-    }
-  ],
-  "esmodules": [
-    "scripts/init.mjs"
-  ],
-  "styles": [
-    "styles/mesa-rapida.css"
-  ],
-  "languages": [
-    {
-      "lang": "pt-BR",
-      "name": "Português (Brasil)",
-      "path": "lang/pt-BR.json"
-    }
-  ],
+  "version": "0.1.2",
+  "compatibility": { "minimum": "14", "verified": "14.365", "maximum": "14.999" },
+  "authors": [{ "name": "Mestre Presuntjnho" }],
+  "esmodules": ["scripts/init.mjs"],
+  "styles": ["styles/mesa-rapida.css"],
+  "languages": [{ "lang": "pt-BR", "name": "Português (Brasil)", "path": "lang/pt-BR.json" }],
   "documentTypes": {
-    "Actor": {
-      "personagem": {},
-      "npc": {}
-    },
+    "Actor": { "personagem": {}, "npc": {} },
     "Item": {}
   },
   "primaryTokenAttribute": "vitalidade",
   "secondaryTokenAttribute": "sanidade",
   "url": "https://github.com/presuntjnho/melted-lands-mesa-rapida",
   "manifest": "https://raw.githubusercontent.com/presuntjnho/melted-lands-mesa-rapida/main/system.json",
-  "download": "https://raw.githubusercontent.com/presuntjnho/melted-lands-mesa-rapida/main/melted-lands-mesa-rapida.zip"
+  "download": "https://github.com/presuntjnho/melted-lands-mesa-rapida/archive/refs/heads/main.zip"
 }

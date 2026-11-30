@@ -49,7 +49,7 @@ async function rolar(actor, button){
 
 class MLQuickSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2){
  static DEFAULT_OPTIONS={classes:['ml-quick-sheet'],tag:'form',position:{width:700,height:760},window:{resizable:true},form:{submitOnChange:true,closeOnSubmit:false},actions:{roll(_event,target){const root=this.element;target.dataset.atributo=root.querySelector('#mlq-attribute').value;target.dataset.pericia=root.querySelector('#mlq-skill').value;target.dataset.nd=root.querySelector('#mlq-nd').value;return rolar(this.actor,target);}}};
- static PARTS={body:{template:'systems/melted-lands-mesa-rapida/templates/actors/quick-sheet.hbs'}};
+ static PARTS={body:{template:'systems/melted-lands-mesa-rapida/templates/actors/quick-sheet.hbs',scrollable:['']}};
  async _prepareContext(options){return {...await super._prepareContext(options),actor:this.actor,system:this.actor.system,isNpc:this.actor.type==='npc',editable:this.isEditable,attrs};}
  async _onChangeForm(_form,event){const input=event.target;if(!input?.name)return;await this.actor.update({[input.name]:input.type==='number'?Number(input.value):input.value});}
  async _processSubmitData(){return {};}

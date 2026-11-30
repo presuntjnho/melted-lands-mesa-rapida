@@ -9,6 +9,15 @@
   <div class="mlq-grid">
     {{#each attrs as |attr|}}<label>{{attr.label}}<input type="number" name="system.atributos.{{attr.key}}" min="0" value="{{lookup ../system.atributos attr.key}}"></label>{{/each}}
   </div>
+  <div class="mlq-roll"><h2>Teste rápido</h2><p class="mlq-hint">Pool = atributo + nível da perícia. Cada 5 ou 6 vale 1 sucesso. O teste passa ao atingir a ND.</p>
+    <div class="mlq-details">
+      <label>Atributo do teste<select id="mlq-attribute"><option value="fis">FIS</option><option value="ref">REF</option><option value="ast">AST</option><option value="ins">INS</option><option value="pre">PRE</option></select></label>
+      <label>Nível da perícia<input id="mlq-skill" type="number" value="0" min="0" step="1"></label>
+      <label>ND<input id="mlq-nd" type="number" value="2" min="1" step="1"></label>
+    </div>
+    <button type="button" data-action="roll">Rolar teste</button>
+  </div>
+  <label>Perícias e níveis <span class="mlq-hint">Consulte a lista da ficha e digite o nível da perícia usada acima.</span><textarea class="mlq-skill-list" name="system.pericias">{{system.pericias}}</textarea></label>
   <div class="mlq-grid mlq-vitals">
     <label>Vitalidade<input type="number" name="system.vitalidade.value" value="{{system.vitalidade.value}}"><small>Máx. {{system.vitalidade.max}}</small></label>
     <label>Sanidade<input type="number" name="system.sanidade.value" value="{{system.sanidade.value}}"><small>Máx. {{system.sanidade.max}}</small></label>
@@ -28,14 +37,7 @@
     <label>Região de habitação<input name="system.identidade.habitacao" value="{{system.identidade.habitacao}}"></label>
     <label>Propósito<textarea name="system.identidade.proposito">{{system.identidade.proposito}}</textarea></label>
   </div>
-  <label>Perícias e níveis<textarea name="system.pericias">{{system.pericias}}</textarea></label>
   <label>Equipamento<textarea name="system.equipamento">{{system.equipamento}}</textarea></label>
   <label>Armas<textarea name="system.armas">{{system.armas}}</textarea></label>
-  <div class="mlq-roll"><h2>Teste rápido</h2><p>Pool = atributo + perícia. Cada 5 ou 6 conta como 1 sucesso. Compare os sucessos à ND.</p>
-    <label>Atributo<select id="mlq-attribute"><option value="fis">FIS</option><option value="ref">REF</option><option value="ast">AST</option><option value="ins">INS</option><option value="pre">PRE</option></select></label>
-    <label>Nível da perícia<input id="mlq-skill" type="number" value="0" min="0"></label>
-    <label>ND<input id="mlq-nd" type="number" value="2" min="1"></label>
-    <button type="button" data-action="roll">Rolar teste</button>
-  </div>
   <label>Anotações<textarea name="system.notas">{{system.notas}}</textarea></label>
 </section>
