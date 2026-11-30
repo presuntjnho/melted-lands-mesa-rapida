@@ -2,7 +2,7 @@
   "id": "melted-lands-mesa-rapida",
   "title": "Melted Lands — Mesa Rápida",
   "description": "Pacote de mesa rápida para uma sessão de Melted Lands. Motor d6 simplificado e fichas enxutas.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "compatibility": { "minimum": "14", "verified": "14.365", "maximum": "14.999" },
   "authors": [{ "name": "Mestre Presuntjnho" }],
   "esmodules": ["scripts/init.mjs"],

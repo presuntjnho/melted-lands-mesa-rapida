@@ -24,6 +24,8 @@ const seed = [
   {n:'Bodim — O pregador',t:'npc',a:'Convicto; tenta convencer antes de agir.',p:'Performance; Persuasão; Liderança; Análise Social; Autocontrole',e:'Rosário, vestes cerimoniais.',s:[3,2,4,3,6],v:11,m:12,r:6,mo:5}
 ];
 const attrs=[{key:'fis',label:'FIS'},{key:'ref',label:'REF'},{key:'ast',label:'AST'},{key:'ins',label:'INS'},{key:'pre',label:'PRE'}];
+const SYSTEM_ID='melted-lands-mesa-rapida';
+const escapeHtml=value=>foundry.utils.escapeHTML(String(value??''));
 function initialData(row){
   const [fis,ref,ast,ins,pre]=row.s??[0,0,0,0,0];
   const life=row.vit??row.v??(row.t==='npc'?10:0), morale=row.mo??0;
@@ -35,20 +37,49 @@ function initialData(row){
   };
 }
 
-async function rolar(actor, button){
+async function pedirConfirmacao(actor, button){
   const attr=button.dataset.atributo||'fis';
   const skill=Number(button.dataset.pericia||0);
-  const pool=Math.max(1,Number(actor.system.atributos?.[attr]||1)+skill);
+  const attributeValue=Number(actor.system.atributos?.[attr]||0);
+  const pool=Math.max(1,attributeValue+skill);
   const nd=Math.max(1,Number(button.dataset.nd||2));
-  const roll=await (new Roll(`${pool}d6`)).evaluate();
-  const faces=roll.dice.flatMap(d=>d.results.map(r=>r.result));
-  const successes=faces.filter(x=>x>=5).length;
-  const outcome=successes>=nd?'SUCESSO':'FALHA';
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`<b>${actor.name}</b> · ${attr.toUpperCase()} + perícia ${skill} · ND ${nd}<br>Dados: ${faces.join(', ')} · ${successes} sucesso(s) · <b>${outcome}</b>`});
+  const pending={actorUuid:actor.uuid,actorName:actor.name,attribute:attr,attributeValue,skill,nd,pool};
+  const content=`<section class="mlq-roll-confirmation"><h3>Confirmação de ajuda ou bônus</h3><p><b>${escapeHtml(actor.name)}</b> · ${attr.toUpperCase()} ${attributeValue} + perícia ${skill} · ND ${nd} · reserva base ${pool}d6</p><p>Houve ajuda ou bônus circunstancial para este teste?</p><label>Dados extras de bônus<input class="mlq-bonus-count" type="number" min="1" max="20" step="1" value="1"></label><div class="mlq-roll-actions"><button type="button" data-mlq-bonus="yes">Sim, rolar dados extras</button><button type="button" data-mlq-bonus="no">Não houve bônus</button></div></section>`;
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content,flags:{[SYSTEM_ID]:{pendingTest:pending,resolved:false}}});
 }
 
+Hooks.on('renderChatMessageHTML',(message,html)=>{
+  const pending=message.getFlag(SYSTEM_ID,'pendingTest');
+  if(!pending||message.getFlag(SYSTEM_ID,'resolved'))return;
+  const card=html.querySelector('.mlq-roll-confirmation');
+  if(!card)return;
+  card.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-mlq-bonus]');
+    if(!button)return;
+    event.preventDefault();
+    if(message.getFlag(SYSTEM_ID,'resolved'))return;
+    const actor=await fromUuid(pending.actorUuid);
+    if(!actor){ui.notifications.warn('Não foi possível localizar o personagem deste teste.');return;}
+    if(!game.user.isGM&&!actor.testUserPermission(game.user,CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER)){
+      ui.notifications.warn('Somente o Mestre ou alguém que controla este personagem pode confirmar o bônus.');
+      return;
+    }
+    const hasBonus=button.dataset.mlqBonus==='yes';
+    const requested=Number.parseInt(card.querySelector('.mlq-bonus-count')?.value,10)||1;
+    const bonusDice=hasBonus?Math.min(20,Math.max(1,requested)):0;
+    await message.setFlag(SYSTEM_ID,'resolved',true);
+    await message.update({content:`<section class="mlq-roll-confirmation mlq-roll-resolved"><b>Confirmação registrada:</b> ${hasBonus?`${bonusDice}d6 extra(s) por ajuda/bônus circunstancial.`:'sem ajuda ou bônus circunstancial.'} A rolagem final foi enviada ao chat.</section>`});
+    const formula=bonusDice?`${pending.pool}d6 + ${bonusDice}d6`:`${pending.pool}d6`;
+    const roll=await (new Roll(formula)).evaluate();
+    const faces=roll.dice.flatMap(d=>d.results.map(r=>r.result));
+    const successes=faces.filter(value=>value>=5).length;
+    const outcome=successes>=pending.nd?'SUCESSO':'FALHA';
+    await roll.toMessage({speaker:message.speaker,flavor:`<b>${escapeHtml(pending.actorName)}</b> · ${pending.attribute.toUpperCase()} ${pending.attributeValue} + perícia ${pending.skill} · ${pending.pool}d6 base${bonusDice?` + ${bonusDice}d6 de bônus`:''} · ND ${pending.nd}<br>Dados: ${faces.join(', ')} · ${successes} sucesso(s) · <b>${outcome}</b>`});
+  });
+});
+
 class MLQuickSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2){
- static DEFAULT_OPTIONS={classes:['ml-quick-sheet'],tag:'form',position:{width:700,height:760},window:{resizable:true},form:{submitOnChange:true,closeOnSubmit:false},actions:{roll(_event,target){const root=this.element;target.dataset.atributo=root.querySelector('#mlq-attribute').value;target.dataset.pericia=root.querySelector('#mlq-skill').value;target.dataset.nd=root.querySelector('#mlq-nd').value;return rolar(this.actor,target);}}};
+ static DEFAULT_OPTIONS={classes:['ml-quick-sheet'],tag:'form',position:{width:700,height:760},window:{resizable:true},form:{submitOnChange:true,closeOnSubmit:false},actions:{roll(_event,target){const root=this.element;target.dataset.atributo=root.querySelector('#mlq-attribute').value;target.dataset.pericia=root.querySelector('#mlq-skill').value;target.dataset.nd=root.querySelector('#mlq-nd').value;return pedirConfirmacao(this.actor,target);}}};
  static PARTS={body:{template:'systems/melted-lands-mesa-rapida/templates/actors/quick-sheet.hbs',scrollable:['']}};
  async _prepareContext(options){return {...await super._prepareContext(options),actor:this.actor,system:this.actor.system,isNpc:this.actor.type==='npc',editable:this.isEditable,attrs};}
  async _onChangeForm(_form,event){const input=event.target;if(!input?.name)return;await this.actor.update({[input.name]:input.type==='number'?Number(input.value):input.value});}
