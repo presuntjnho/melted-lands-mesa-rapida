@@ -50,6 +50,7 @@ async function playerPreRoll(actor, test, requestMessage) {
     const roll = await (new Roll(`${test.pool + spend}d6`)).evaluate();
     const faces = roll.dice.flatMap(d => d.results.map(r => r.result));
     const successes = faces.filter(n => n >= 5).length;
+    await roll.toMessage({speaker: ChatMessage.getSpeaker({actor}), flavor: 'Rolagem inicial do teste', whisper: [...new Set([...ownersOf(actor).map(u => u.id), game.user.id])]});
     // A resposta é publicada como um novo card do jogador, preservando o pedido original.
     const state = {actorUuid: actor.uuid, test, resource, preSpend: spend, faces, finalized: false};
     const remain = resourceValue(actor, resource);
@@ -89,6 +90,7 @@ Hooks.on('renderChatMessageHTML', (message, html) => {
     if (extraDice) {
       const extraRoll = await (new Roll(`${extraDice}d6`)).evaluate();
       extraFaces = extraRoll.dice.flatMap(d => d.results.map(r => r.result));
+      await extraRoll.toMessage({speaker: ChatMessage.getSpeaker({actor}), flavor: 'Dados adicionais do teste', whisper: message.whisper});
     }
     const faces = [...state.faces, ...extraFaces];
     const successes = faces.filter(n => n >= 5).length;
