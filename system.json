@@ -1,13 +1,13 @@
 {
   "id": "melted-lands-mesa-rapida",
-  "title": "Melted Lands — Mesa Rápida",
-  "description": "Pacote de mesa rápida para uma sessão de Melted Lands. Motor d6 simplificado e fichas enxutas.",
-  "version": "0.1.5",
+  "title": "Melted Lands - Mesa R\u00e1pida",
+  "description": "Pacote de mesa r\u00e1pida para uma sess\u00e3o de Melted Lands. Motor d6 simplificado e fichas enxutas.",
+  "version": "0.1.6",
   "compatibility": { "minimum": "14", "verified": "14.365", "maximum": "14.999" },
   "authors": [{ "name": "Mestre Presuntjnho" }],
-  "esmodules": ["scripts/init.mjs"],
+  "esmodules": ["scripts/init.mjs", "scripts/test-flow.mjs"],
   "styles": ["styles/mesa-rapida.css"],
-  "languages": [{ "lang": "pt-BR", "name": "Português (Brasil)", "path": "lang/pt-BR.json" }],
+  "languages": [{ "lang": "pt-BR", "name": "Portugu\u00eas (Brasil)", "path": "lang/pt-BR.json" }],
   "documentTypes": {
     "Actor": { "personagem": {}, "npc": {} },
     "Item": {}
@@ -18,3 +18,4 @@
   "manifest": "https://raw.githubusercontent.com/presuntjnho/melted-lands-mesa-rapida/main/system.json",
   "download": "https://raw.githubusercontent.com/presuntjnho/melted-lands-mesa-rapida/main/melted-lands-mesa-rapida.zip"
 }
+
