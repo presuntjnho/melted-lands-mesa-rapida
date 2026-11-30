@@ -4,11 +4,39 @@ const ATTRIBUTES = [
   ['ast', 'Astúcia (AST)', 'otimismo'], ['ins', 'Instinto (INS)', 'otimismo'],
   ['pre', 'Presença (PRE)', 'otimismo']
 ];
+const SKILLS_BY_ATTRIBUTE = {
+  fis: ['Armamento Pesado','Atletismo','Combate Armado','Imobilização','Imunidade','Luta','Vigor'],
+  ref: ['Acrobacia','Armas de Fogo','Arremesso e Arco','Esquiva','Fechaduras e Armadilhas','Furtividade','Pilotagem'],
+  ast: ['Análise de Ambiente','Eletrônica & Tecnologia','Engenharia & Mecânica','Entendimento Limiar','Memória','Navegação','Primeiros Socorros'],
+  ins: ['Análise Social','Autocontrole','Domínio de Animais','Percepção','Rastreamento e Caça','Sobrevivência','Vigilância'],
+  pre: ['Gestão de Estresse','Intimidação','Lábia','Liderança','Performance','Persuasão','Sedução']
+};
 const esc = value => foundry.utils.escapeHTML(String(value ?? ''));
 const resourceValue = (actor, key) => Number(actor.system[key]?.atual ?? 0);
 const resourceName = key => key === 'furia' ? 'Fúria' : 'Otimismo';
 const ownersOf = actor => game.users.filter(u => u.active && actor.testUserPermission(u, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER));
 const permitted = actor => game.user.isGM || actor.testUserPermission(game.user, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
+const normalizeSkill = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[&/]/g,' e ').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR');
+function trainedSkillLevels(actor) {
+  const levels = new Map();
+  for (const entry of String(actor.system.pericias ?? '').split(/[;\n]/)) {
+    const match = entry.trim().match(/^(.*?)\s+(\d+)$/);
+    if (match) levels.set(normalizeSkill(match[1]), Number(match[2]));
+  }
+  return levels;
+}
+function refreshSkillOptions(root) {
+  const actorId = root.querySelector('[name="actor"]')?.value?.split('.').at(-1);
+  const actor = game.actors.get(actorId);
+  const attribute = root.querySelector('[name="attribute"]')?.value;
+  const select = root.querySelector('[name="skill"]');
+  if (!actor || !select || !SKILLS_BY_ATTRIBUTE[attribute]) return;
+  const levels = trainedSkillLevels(actor);
+  select.innerHTML = SKILLS_BY_ATTRIBUTE[attribute].map(name => {
+    const level = levels.get(normalizeSkill(name)) ?? 0;
+    return `<option value="${esc(name)}" data-level="${level}">${esc(name)} (${level})</option>`;
+  }).join('');
+}
 
 function dialog(title, content, buttonLabel, callback) {
   new Dialog({title, content, buttons: {confirm: {label: buttonLabel, callback}, cancel: {label: 'Cancelar'}}, default: 'confirm'}).render(true);
@@ -21,21 +49,29 @@ function askForTest() {
   if (!actors.length) return ui.notifications.warn('Não há fichas de personagem ou PNJ neste mundo.');
   const actorOptions = actors.map(a => `<option value="${esc(a.uuid)}" ${a.uuid === selected?.uuid ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
   const attrOptions = ATTRIBUTES.map(([key, label]) => `<option value="${key}">${label}</option>`).join('');
-  const content = `<form class="mlq-dialog"><label>Ficha do jogador/PNJ<select name="actor">${actorOptions}</select></label><label>Teste<input name="testName" value="Teste de perícia" required></label><label>Atributo<select name="attribute">${attrOptions}</select></label><label>Perícia<input name="skillName" value="Perícia" required></label><label>Nível da perícia<input name="skill" type="number" min="0" value="0"></label><label>ND (sucessos necessários)<input name="nd" type="number" min="1" value="2"></label></form>`;
-  dialog('Solicitar teste a jogador', content, 'Enviar solicitação', async html => {
+  const content = `<form class="mlq-dialog"><label>Ficha do jogador/PNJ<select name="actor">${actorOptions}</select></label><label>Teste<input name="testName" value="Teste de perícia" required></label><label>Atributo<select name="attribute">${attrOptions}</select></label><label>Perícia<select name="skill"></select></label><label>ND (sucessos necessários)<input name="nd" type="number" min="1" value="2"></label></form>`;
+  new Dialog({title:'Solicitar teste a jogador',content,buttons:{confirm:{label:'Enviar solicitação',callback:async html=>{
     const actor = await fromUuid(html.find('[name="actor"]').val());
     if (!actor) return ui.notifications.warn('Selecione uma ficha válida.');
     const attribute = html.find('[name="attribute"]').val();
     const attributeValue = Number(actor.system.atributos?.[attribute] ?? 0);
-    const skill = Math.max(0, Number(html.find('[name="skill"]').val()) || 0);
+    const skillSelect = html.find('[name="skill"]')[0];
+    const skillName = skillSelect?.value || '';
+    const skill = Math.max(0, Number(skillSelect?.selectedOptions?.[0]?.dataset.level) || 0);
     const nd = Math.max(1, Number(html.find('[name="nd"]').val()) || 1);
-    const skillName = html.find('[name="skillName"]').val() || 'Perícia';
     const test = {actorUuid: actor.uuid, actorName: actor.name, name: html.find('[name="testName"]').val() || 'Teste', attribute, attributeValue, skill, skillName, nd, pool: Math.max(1, attributeValue + skill)};
     const recipients = ownersOf(actor).map(u => u.id);
     if (!recipients.length) return ui.notifications.warn('A ficha não tem jogador controlador ativo. Configure a propriedade da ficha para o jogador.');
     const content = `<section class="mlq-test-request"><h3>Teste solicitado pelo Mestre</h3><p><b>${esc(test.actorName)}</b>: ${esc(test.name)} — ${attribute.toUpperCase()} ${attributeValue} + ${esc(skillName)} ${skill}; ND ${nd}; reserva ${test.pool}d6.</p><p>Antes: 1 ponto de Fúria (FIS/REF) ou Otimismo (AST/INS/PRE) por +1d6. Depois: 2 pontos por +1d6.</p><button type="button" data-mlq-answer>Escolher gastos e rolar</button></section>`;
     await ChatMessage.create({speaker: ChatMessage.getSpeaker({actor}), content, whisper: [...new Set([...recipients, game.user.id])], flags: {[SYSTEM_ID]: {testRequest: test, resolved: false}}});
-  });
+  }}},default:'confirm',render:html=>{
+    const root=html[0]??html;
+    const actorSelect=root.querySelector('[name="actor"]');
+    const attributeSelect=root.querySelector('[name="attribute"]');
+    actorSelect?.addEventListener('change',()=>refreshSkillOptions(root));
+    attributeSelect?.addEventListener('change',()=>refreshSkillOptions(root));
+    refreshSkillOptions(root);
+  }}).render(true);
 }
 
 async function playerPreRoll(actor, test, requestMessage) {
